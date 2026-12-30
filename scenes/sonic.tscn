@@ -90,19 +90,6 @@ size = Vector2(14, 20)
 
 [node name="sonic" type="CharacterBody2D" unique_id=5185993]
 script = ExtResource("1_35lpn")
-show_debug = null
-max_ground_speed = null
-max_air_speed = null
-acc = null
-air_acc = null
-drag = null
-decc = null
-grav = null
-foot_offset = null
-jump_height = null
-slope_factor_normal = null
-slope_factor_up_hill = null
-slope_factor_down_hill = null
 metadata/_edit_vertical_guides_ = [10.0]
 metadata/_edit_group_ = true
 

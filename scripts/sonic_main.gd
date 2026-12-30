@@ -14,6 +14,7 @@ extends CharacterBody2D
 
 # player vars go here
 @export var show_debug: bool = false
+var collision_mode: String = "floor"
 var x_speed: float = 0
 var y_speed: float = 0
 @export var max_ground_speed: float = 1.5
@@ -49,12 +50,11 @@ func _ready():
 func _process(delta):
 	ground_angle_label.text = "Ground Angle: " + str(ground_angle)
 	ground_speed_label.text = "Ground Speed: " + str(ground_speed)
+	collision_mode_label.text = "Collision Mode: " + collision_mode + "."
 	
 	handle_animations()
 	default_move(delta) # DEBUG
 	handle_jump()
-	
-	print(sensor_a.get_parent().rotation_degrees)
 	
 	## WHEN SONIC LANDS
 	if airborne and grounded:
@@ -63,7 +63,6 @@ func _process(delta):
 				ground_speed = x_speed
 			## LANDING ON SLOPED GROUND
 			elif deg_to_rad(ground_angle) >= deg_to_rad(316) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(45):
-				print("slope")
 				ground_speed = y_speed * 0.5 * -sign(-cos(deg_to_rad(ground_angle - 90)))
 			## LANDING ON STEEP-SLOPED GROUND
 			else:
@@ -135,25 +134,25 @@ func handle_collision_mode():
 	else:
 		## FLOOR MODE
 		if deg_to_rad(angle) > deg_to_rad(314) and deg_to_rad(angle) <= deg_to_rad(360) or deg_to_rad(angle) <= deg_to_rad(45) and deg_to_rad(angle) > 0.0:
-			collision_mode_label.text = "Collision Mode: floor."
+			collision_mode = "floor"
 			ground_sensors.rotation_degrees = 0
 			wall_sensors.rotation_degrees = 0
 		
 		## LEFT WALL MODE
 		elif deg_to_rad(angle) > deg_to_rad(45) and deg_to_rad(angle) <= deg_to_rad(90) or deg_to_rad(angle) <= deg_to_rad(135) and deg_to_rad(angle) > deg_to_rad(90):
-			collision_mode_label.text = "Collision Mode: left wall."
+			collision_mode = "left wall"
 			ground_sensors.rotation_degrees = 90
 			wall_sensors.rotation_degrees = 90
 		
 		## CEILING MODE
 		elif deg_to_rad(angle) > deg_to_rad(135) and deg_to_rad(angle) <= deg_to_rad(180) or deg_to_rad(angle) <= deg_to_rad(225) and deg_to_rad(angle) > deg_to_rad(180):
-			collision_mode_label.text = "Collision Mode: ceiling."
+			collision_mode = "ceiling"
 			ground_sensors.rotation_degrees = 180
 			wall_sensors.rotation_degrees = 180
 		
 		## RIGHT WALL MODE
 		elif deg_to_rad(angle) > deg_to_rad(225) and deg_to_rad(angle) <= deg_to_rad(270) or deg_to_rad(angle) <= deg_to_rad(313) and deg_to_rad(angle) > deg_to_rad(270):
-			collision_mode_label.text = "Collision Mode: right wall."
+			collision_mode = "right wall"
 			ground_sensors.rotation_degrees = 270
 			wall_sensors.rotation_degrees = 270
 
@@ -178,10 +177,7 @@ func check_ground_sensors():
 		if sensor_b.is_colliding(): sensor_b_distance = sensor_b.get_collision_point().distance_to(global_position)
 		
 		## SENSOR B IS CLOSER TO THE GROUND
-		#print(sensor_a_distance)
-		#print(sensor_b_distance)
 		if (sensor_b_distance < sensor_a_distance and sensor_b_distance != INF): 
-			#print("HEY")
 			push_out_of_ground(sensor_b.get_collision_point(), sensor_b.get_collision_normal())
 			grounded = true
 			ground_angle = b_collided_angle
@@ -189,7 +185,6 @@ func check_ground_sensors():
 		## DEFAULT TO SENSOR A
 		else: 
 			if (sensor_a_distance != INF):
-				#print("EH")
 				push_out_of_ground(sensor_a.get_collision_point(), sensor_a.get_collision_normal())
 				grounded = true
 				ground_angle = a_collided_angle
@@ -201,19 +196,55 @@ func check_ground_sensors():
 
 
 func check_wall_sensors():
+	sensor_e.force_raycast_update()
+	sensor_f.force_raycast_update()
+	
 	var primary_sensor: RayCast2D = null
 	
-	# check wall collisions with the left sensor
-	if ground_speed >= 0: 
-		sensor_f.enabled = true
-		sensor_e.enabled = false
-		primary_sensor = sensor_f
-	else: 
-		sensor_e.enabled = true
-		sensor_f.enabled = false
-		primary_sensor = sensor_e
+	# sensors move 8 pixels down when the ground angle is 0
+	if (ground_angle == 0 or ground_angle == 360) and grounded:
+		wall_sensors.position = Vector2(0, 3)
+	else:
+		wall_sensors.position = Vector2.ZERO
 	
-	print(primary_sensor.name)
+	# check wall collisions with the left sensor
+	### WHEN GROUNDED
+	if grounded:
+		if ground_speed > 0: 
+			sensor_f.enabled = true
+			sensor_e.enabled = false
+			primary_sensor = sensor_f
+		elif ground_speed < 0: 
+			sensor_e.enabled = true
+			sensor_f.enabled = false
+			primary_sensor = sensor_e
+		else:
+			# when the ground speed is 0, neither sensor is checked.
+			sensor_e.enabled = false
+			sensor_f.enabled = false
+			primary_sensor = null
+	
+	### WHEN AIRBORNE
+	else:
+		if not animated_sprite_2d.flip_h: 
+			sensor_f.enabled = true
+			sensor_e.enabled = false
+			primary_sensor = sensor_f
+		else: 
+			sensor_e.enabled = true
+			sensor_f.enabled = false
+			primary_sensor = sensor_e
+	
+	if primary_sensor != null and primary_sensor.is_colliding():
+		var distance = primary_sensor.target_position - primary_sensor.to_local(primary_sensor.get_collision_point())
+		
+		if collision_mode == "floor": 			position.x -= distance.x
+		elif collision_mode == "ceiling": 		position.x += distance.x
+		elif collision_mode == "right wall":	position.y += distance.x
+		else: 									position.y -= distance.x
+
+		ground_speed = 0
+		air_speed = 0
 
 
 func default_move(delta):
