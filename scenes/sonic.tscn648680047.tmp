@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://c3t8v8rst81e8"]
+
+[ext_resource type="Texture2D" uid="uid://nxdbqq30whb0" path="res://icon.svg" id="1_7cicp"]
+[ext_resource type="Script" uid="uid://dsfhispcaayrp" path="res://scripts/sonic_main.gd" id="1_35lpn"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_35lpn"]
+
+[node name="sonic" type="Area2D" unique_id=1947342935]
+script = ExtResource("1_35lpn")
+metadata/_edit_group_ = true
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1358249947]
+modulate = Color(0.15716776, 0, 0.97139865, 1)
+position = Vector2(1.9073486e-06, 1.9073486e-06)
+scale = Vector2(0.15625, 0.15625)
+texture = ExtResource("1_7cicp")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=276819106]
+shape = SubResource("RectangleShape2D_35lpn")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1351556086]
+zoom = Vector2(4.715, 4.715)
+
+[node name="sensor_a" type="RayCast2D" parent="." unique_id=614904995]
+position = Vector2(-9, 0)
+target_position = Vector2(0, 12)
+
+[node name="sensor_b" type="RayCast2D" parent="." unique_id=1298891159]
+position = Vector2(9, 0)
+target_position = Vector2(0, 12)

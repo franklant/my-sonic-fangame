@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://en2iyqfkejic"]
+
+[ext_resource type="Texture2D" uid="uid://nxdbqq30whb0" path="res://icon.svg" id="1_kyfjp"]
+[ext_resource type="PackedScene" uid="uid://c3t8v8rst81e8" path="res://scenes/sonic.tscn" id="2_amxg5"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_amxg5"]
+size = Vector2(153, 20)
+
+[node name="TestWorld" type="Node2D" unique_id=1293554544]
+
+[node name="level" type="Node2D" parent="." unique_id=1406697686]
+
+[node name="platform" type="StaticBody2D" parent="level" unique_id=500299906]
+position = Vector2(50, 382)
+rotation = 0.5358161
+metadata/_edit_group_ = true
+
+[node name="Sprite2D" type="Sprite2D" parent="level/platform" unique_id=388530472]
+modulate = Color(0, 0, 0, 1)
+position = Vector2(0.5, 0)
+scale = Vector2(1.1953125, 0.15625)
+texture = ExtResource("1_kyfjp")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="level/platform" unique_id=2025462924]
+shape = SubResource("RectangleShape2D_amxg5")
+
+[node name="platform2" type="StaticBody2D" parent="level" unique_id=1920984539]
+position = Vector2(345.99994, 374)
+rotation = 5.497787
+metadata/_edit_group_ = true
+
+[node name="Sprite2D" type="Sprite2D" parent="level/platform2" unique_id=1094524834]
+modulate = Color(0, 0, 0, 1)
+position = Vector2(0.5, 0)
+scale = Vector2(1.1953125, 0.15625)
+texture = ExtResource("1_kyfjp")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="level/platform2" unique_id=792968527]
+shape = SubResource("RectangleShape2D_amxg5")
+
+[node name="platform3" type="StaticBody2D" parent="level" unique_id=1373056713]
+position = Vector2(221, 420)
+metadata/_edit_group_ = true
+
+[node name="Sprite2D" type="Sprite2D" parent="level/platform3" unique_id=1414305153]
+modulate = Color(0, 0, 0, 1)
+position = Vector2(0.5, 0)
+scale = Vector2(1.1953125, 0.15625)
+texture = ExtResource("1_kyfjp")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="level/platform3" unique_id=1562262100]
+shape = SubResource("RectangleShape2D_amxg5")
+
+[node name="platform4" type="StaticBody2D" parent="level" unique_id=1970236011]
+position = Vector2(470, 323)
+metadata/_edit_group_ = true
+
+[node name="Sprite2D" type="Sprite2D" parent="level/platform4" unique_id=1735950259]
+modulate = Color(0, 0, 0, 1)
+position = Vector2(0.5, 0)
+scale = Vector2(1.1953125, 0.15625)
+texture = ExtResource("1_kyfjp")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="level/platform4" unique_id=370349648]
+shape = SubResource("RectangleShape2D_amxg5")
+
+[node name="sonic" parent="level" unique_id=829147825 instance=ExtResource("2_amxg5")]
+position = Vector2(180, 373)
+
+[node name="ui" type="Control" parent="." unique_id=1065419227]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0

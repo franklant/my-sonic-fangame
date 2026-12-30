@@ -1,0 +1,171 @@
+[gd_scene format=3 uid="uid://c3t8v8rst81e8"]
+
+[ext_resource type="Script" uid="uid://dsfhispcaayrp" path="res://scripts/sonic_main.gd" id="1_35lpn"]
+[ext_resource type="Texture2D" uid="uid://c23scaqd3w2v2" path="res://assets/sprites/ball/sonic-ball-0.png" id="2_hgjo6"]
+[ext_resource type="Texture2D" uid="uid://bm5hrc1ls78im" path="res://assets/sprites/full-run/sonic-full-run-0.png" id="2_irsdo"]
+[ext_resource type="Texture2D" uid="uid://b01rfjsr7gfk5" path="res://assets/sprites/walk/sonic-idle-0.png" id="3_qm650"]
+[ext_resource type="Texture2D" uid="uid://dme3i1xjyj15k" path="res://assets/sprites/ball/sonic-ball-1.png" id="3_qrl6y"]
+[ext_resource type="Texture2D" uid="uid://bk7xs6ydahf5u" path="res://assets/sprites/full-run/sonic-full-run-1.png" id="3_yxnqr"]
+[ext_resource type="Texture2D" uid="uid://dpleuap7ivvyq" path="res://assets/sprites/full-run/sonic-full-run-2.png" id="4_hpha1"]
+[ext_resource type="Texture2D" uid="uid://c7lkelo202b4o" path="res://assets/sprites/ball/sonic-ball-2.png" id="4_m14wf"]
+[ext_resource type="Texture2D" uid="uid://b35bllgi8w114" path="res://assets/sprites/run/sonic-run-0.png" id="4_rocmk"]
+[ext_resource type="Texture2D" uid="uid://upqmeoygpowk" path="res://assets/sprites/ball/sonic-ball-3.png" id="5_6utbv"]
+[ext_resource type="Texture2D" uid="uid://b2wt2nkh5bbqr" path="res://assets/sprites/run/sonic-run-1.png" id="5_mce4r"]
+[ext_resource type="Texture2D" uid="uid://bksjhp7wjvvsr" path="res://assets/sprites/full-run/sonic-full-run-3.png" id="5_rgorv"]
+[ext_resource type="Texture2D" uid="uid://civ36855e3p6g" path="res://assets/sprites/run/sonic-run-2.png" id="6_irsdo"]
+[ext_resource type="Texture2D" uid="uid://bfowe6tgthfgi" path="res://assets/sprites/run/sonic-run-3.png" id="7_yxnqr"]
+[ext_resource type="Texture2D" uid="uid://bdaoen3dqhwf6" path="res://assets/sprites/run/sonic-run-4.png" id="8_hpha1"]
+[ext_resource type="Texture2D" uid="uid://bh3gej2wx13ii" path="res://assets/sprites/run/sonic-run-5.png" id="9_rgorv"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hgjo6"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_hgjo6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_qrl6y")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_m14wf")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_6utbv")
+}],
+"loop": true,
+"name": &"ball",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_irsdo")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_yxnqr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_hpha1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_rgorv")
+}],
+"loop": true,
+"name": &"full_run",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_qm650")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_rocmk")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_mce4r")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_irsdo")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_yxnqr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_hpha1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_rgorv")
+}],
+"loop": true,
+"name": &"run",
+"speed": 10.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_35lpn"]
+size = Vector2(14, 20)
+
+[node name="sonic" type="CharacterBody2D" unique_id=5185993]
+script = ExtResource("1_35lpn")
+show_debug = null
+max_ground_speed = null
+max_air_speed = null
+acc = null
+air_acc = null
+drag = null
+decc = null
+grav = null
+foot_offset = null
+jump_height = null
+slope_factor_normal = null
+slope_factor_up_hill = null
+slope_factor_down_hill = null
+metadata/_edit_vertical_guides_ = [10.0]
+metadata/_edit_group_ = true
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=726548929]
+position = Vector2(0, -4)
+sprite_frames = SubResource("SpriteFrames_hgjo6")
+animation = &"ball"
+frame_progress = 0.77587384
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=276819106]
+shape = SubResource("RectangleShape2D_35lpn")
+
+[node name="ground_sensors" type="Node2D" parent="." unique_id=87315570 groups=["sensor_group"]]
+
+[node name="sensor_a" type="RayCast2D" parent="ground_sensors" unique_id=614904995]
+position = Vector2(-7, 2)
+target_position = Vector2(0, 10)
+collision_mask = 2
+
+[node name="sensor_b" type="RayCast2D" parent="ground_sensors" unique_id=1298891159]
+position = Vector2(7, 2)
+target_position = Vector2(0, 10)
+collision_mask = 2
+
+[node name="wall_sensors" type="Node2D" parent="." unique_id=2120678385 groups=["sensor_group"]]
+
+[node name="sensor_f" type="RayCast2D" parent="wall_sensors" unique_id=1034112158]
+position = Vector2(0, -2)
+target_position = Vector2(10, 0)
+collision_mask = 2
+
+[node name="sensor_e" type="RayCast2D" parent="wall_sensors" unique_id=1028062097]
+position = Vector2(0, -2)
+target_position = Vector2(-10, 0)
+collision_mask = 2
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1351556086]
+zoom = Vector2(2, 2)
+
+[node name="debug" type="CanvasLayer" parent="." unique_id=1320692611]
+visible = false
+
+[node name="ColorRect" type="ColorRect" parent="debug" unique_id=1978756662]
+modulate = Color(0, 0, 0, 1)
+offset_right = 209.0
+offset_bottom = 83.0
+
+[node name="ground_speed_label" type="Label" parent="debug" unique_id=636184273]
+offset_left = 4.0
+offset_right = 123.0
+offset_bottom = 23.0
+text = "Ground Speed: "
+
+[node name="ground_angle_label" type="Label" parent="debug" unique_id=1050008347]
+offset_left = 4.0
+offset_top = 28.0
+offset_right = 119.0
+offset_bottom = 51.0
+text = "Ground Angle: "
+
+[node name="collision_mode_label" type="Label" parent="debug" unique_id=274060370]
+offset_left = 4.0
+offset_top = 56.0
+offset_right = 131.0
+offset_bottom = 79.0
+text = "Collision Mode:  "

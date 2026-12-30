@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://doxpvv8svqtxl"]
+
+[ext_resource type="Script" uid="uid://buupqiql5gul5" path="res://scripts/sensor.gd" id="1_l45pj"]
+
+[node name="sensor" type="RayCast2D" unique_id=1177621007]
+script = ExtResource("1_l45pj")

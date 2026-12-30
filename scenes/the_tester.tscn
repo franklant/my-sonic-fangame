@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://f8emfcot8ywf"]
+
+[ext_resource type="Script" uid="uid://d2sh4m72idr7q" path="res://scripts/the_tester.gd" id="1_hvc77"]
+[ext_resource type="PackedScene" uid="uid://doxpvv8svqtxl" path="res://scenes/sensor.tscn" id="2_f8dp2"]
+[ext_resource type="Texture2D" uid="uid://nxdbqq30whb0" path="res://icon.svg" id="3_eemp3"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f8dp2"]
+
+[node name="the_tester" type="CharacterBody2D" unique_id=881745511]
+script = ExtResource("1_hvc77")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=776472672]
+shape = SubResource("RectangleShape2D_f8dp2")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=788757799]
+position = Vector2(1.9073486e-06, 1.9073486e-06)
+scale = Vector2(0.15625, 0.15625)
+texture = ExtResource("3_eemp3")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=557075875]
+zoom = Vector2(2, 2)
+
+[node name="sensor" parent="." unique_id=1177621007 instance=ExtResource("2_f8dp2")]
+position = Vector2(10, 10)
+target_position = Vector2(0, 10)
+ray_length = 50
