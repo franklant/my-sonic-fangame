@@ -24,7 +24,8 @@ var x_speed: float = 0
 var y_speed: float = 0
 @export var max_ground_speed: float = 1.5
 @export var max_air_speed: float = 2
-@export var spin_dash_speed: float = 9
+@export var max_spin_dash_speed: float = 9
+var current_spin_dash_speed: float = 2
 var ground_speed: float = 0
 var air_speed: float = 0
 @export var acc: float = 0.723
@@ -35,6 +36,9 @@ var air_speed: float = 0
 @export var foot_offset: float = 12.0 # Distance from global_position to bottom of feet
 @export var jump_height: float = 1
 var can_jump: bool = true
+var looking_down: bool = false
+var looking_up: bool = false
+var charging_spin_dash: bool = false
 var grounded: bool = false
 var direction: int = 0
 
@@ -65,33 +69,45 @@ func _process(delta):
 	default_move(delta) # DEBUG
 	handle_jump()
 	
-	## PSUEDO_SPINDASH
-	if Input.is_action_pressed("down"):
+	## LOOK DOWN
+	if Input.is_action_pressed("down") and grounded and ground_speed == 0:
 		can_jump = false
+		looking_down = true
+		
+		## SPIN DASH ACTION
 		if Input.is_action_just_pressed("jump"):
-			if not animated_sprite_2d.flip_h:
-				ground_speed = spin_dash_speed
-			else:
-				ground_speed = -spin_dash_speed
+			charging_spin_dash = true
 	else:
+		looking_down = false
 		can_jump = true
-	
-	
-	### WHEN SONIC LANDS
-	#if airborne and grounded:
-		### LANDING ON FLAT GROUND
-		#if deg_to_rad(ground_angle) >= deg_to_rad(339) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(23):
-			#ground_speed = x_speed
-		### LANDING ON SLOPED GROUND
-		#elif deg_to_rad(ground_angle) >= deg_to_rad(316) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(45):
-			#ground_speed = y_speed * 0.5 * -sign(-cos(deg_to_rad(ground_angle - 90)))
-		### LANDING ON STEEP-SLOPED GROUND
-		#else:
-			#ground_speed = y_speed * -sign(-cos(deg_to_rad(ground_angle - 90)))
-		#
-		#airborne = false
-		#air_speed = 0
-	
+
+	## LOOK DOWN
+	if Input.is_action_pressed("up") and grounded and ground_speed == 0:
+		looking_up = true
+	else:
+		looking_up = false
+
+	## CHARGING AND RELEASING SPINDASH
+	if charging_spin_dash:
+		# spin dash released, now SKADOOOOOOSH
+		if Input.is_action_just_released("down"):
+			charging_spin_dash = false
+			
+			# apply force in the direction the player is facing
+			if not animated_sprite_2d.flip_h:
+				ground_speed = current_spin_dash_speed
+			else:
+				ground_speed = -current_spin_dash_speed
+				
+			# reset the spin dash speed
+			current_spin_dash_speed = 2
+			animated_sprite_2d.speed_scale = 1
+		
+		# spin dash is being charged
+		else:
+			if Input.is_action_just_pressed("jump") and current_spin_dash_speed < max_spin_dash_speed:
+				current_spin_dash_speed += 1
+
 	## WHEN SONIC IS GROUNDED
 	#elif grounded:
 	if grounded:
@@ -174,7 +190,6 @@ func toggle_sensors():
 		sensor_d.enabled = true
 		sensor_f.enabled = true
 		sensor_e.enabled = true
-	
 
 
 ## Pushes sonic out of the ground and aligns him along the ground normal
@@ -392,36 +407,44 @@ func check_ceiling_sensors():
 			var point = sensor_d.get_collision_point()
 			var global_target_pos = to_global(sensor_d.target_position)
 			var distance = global_target_pos - point
-			
-			#print("Sensor D: ")
-			#print("    - Collision Point: " + str(point))
-			#print("    - Target Position: " + str(global_target_pos))
-			#print("    - Distance: "        + str(distance))
-			
+
 			if grounded and distance.y < 0:
 				can_jump = false
+			
+			## collided with a steep ceiling slope
+			elif deg_to_rad(d_collided_angle) > deg_to_rad(225) and deg_to_rad(d_collided_angle) <= deg_to_rad(360) or  deg_to_rad(d_collided_angle) >= 0.0 and deg_to_rad(d_collided_angle) < deg_to_rad(136):
+				position.y += distance.y
+				ground_speed = y_speed * -sign(sin(deg_to_rad(d_collided_angle - 90)))
+				ground_angle = d_collided_angle
+				grounded = true
+			
+			## angle of collision is within the flat range
 			else: 
 				can_jump = true
 				y_speed = 0
 				position.y += distance.y
-			
-			#grounded = true
-			#ground_angle = b_collided_angle
-		
-		## DEFAULT TO SENSOR A
+
+		## DEFAULT TO SENSOR C
 		else: 
 			if (sensor_c_distance != INF):
 				var point = sensor_c.get_collision_point()
 				var global_target_pos = to_global(sensor_c.target_position)
 				var distance = global_target_pos - point
 				
-				#print("Sensor C: ")
-				#print("    - Collision Point: " + str(point))
-				#print("    - Target Position: " + str(global_target_pos))
-				#print("    - Distance: "        + str(distance))
-				
 				if grounded and distance.y < 0:
 					can_jump = false
+				
+				## collided with a steep ceiling slope
+				elif deg_to_rad(c_collided_angle) > deg_to_rad(225) and deg_to_rad(c_collided_angle) <= deg_to_rad(360) or  deg_to_rad(c_collided_angle) >= 0.0 and deg_to_rad(c_collided_angle) < deg_to_rad(136):
+					print("steep, lets do it to it.")
+					position.y += distance.y
+					
+					# negative because the left sensor always detects the "lesser" angles in Godot
+					ground_speed = -y_speed * -sign(sin(deg_to_rad(d_collided_angle - 90)))
+					ground_angle = c_collided_angle
+					grounded = true
+			
+				## angle of collision is within the flat range
 				else: 
 					can_jump = true
 					y_speed = 0
@@ -491,7 +514,22 @@ func handle_jump():
 
 
 func handle_animations():
-	if grounded:
+	## ACTION ANIMATIONS
+	if looking_up:
+		animated_sprite_2d.play("look_up")
+		animated_sprite_2d.speed_scale = 1
+	elif looking_down and not charging_spin_dash:
+		animated_sprite_2d.play("look_down")
+		animated_sprite_2d.speed_scale = 1
+	elif charging_spin_dash:
+		animated_sprite_2d.play("spin_dash")
+
+		# add some kick to telegraph he's gaining speed
+		if Input.is_action_just_released("jump") and current_spin_dash_speed < max_spin_dash_speed:
+			animated_sprite_2d.frame = 0
+			animated_sprite_2d.speed_scale += 0.5
+		#animated_sprite_2d.speed_scale = spin_dash_rate
+	elif grounded:
 		if ground_speed == 0:
 			animated_sprite_2d.play("idle")
 		elif abs(ground_speed) < 3.2:
@@ -501,7 +539,7 @@ func handle_animations():
 			animated_sprite_2d.play("full_run")
 			animated_sprite_2d.speed_scale = abs(ground_speed)
 	
-	# flip animation
+	## FLIP SPRITE
 	if grounded:
 		if ground_speed > 0:
 			animated_sprite_2d.flip_h = false

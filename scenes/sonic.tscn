@@ -16,6 +16,12 @@
 [ext_resource type="Texture2D" uid="uid://bfowe6tgthfgi" path="res://assets/sprites/run/sonic-run-3.png" id="7_yxnqr"]
 [ext_resource type="Texture2D" uid="uid://bdaoen3dqhwf6" path="res://assets/sprites/run/sonic-run-4.png" id="8_hpha1"]
 [ext_resource type="Texture2D" uid="uid://bh3gej2wx13ii" path="res://assets/sprites/run/sonic-run-5.png" id="9_rgorv"]
+[ext_resource type="Texture2D" uid="uid://dbdfnf3ncfe2j" path="res://assets/sprites/look-down/sonic-look-down-0.png" id="11_m14wf"]
+[ext_resource type="Texture2D" uid="uid://cg0m46boffvn5" path="res://assets/sprites/look-up/sonic-look-up-0.png" id="12_6utbv"]
+[ext_resource type="Texture2D" uid="uid://cpktg31wrho63" path="res://assets/sprites/spin-dash/sonic-spin-dash-0.png" id="19_1appv"]
+[ext_resource type="Texture2D" uid="uid://d0p3ac1f36c5o" path="res://assets/sprites/spin-dash/sonic-spin-dash-1.png" id="20_uugyd"]
+[ext_resource type="Texture2D" uid="uid://bfwtboxllssom" path="res://assets/sprites/spin-dash/sonic-spin-dash-2.png" id="21_tjprp"]
+[ext_resource type="Texture2D" uid="uid://cvwuyxacvjrsj" path="res://assets/sprites/spin-dash/sonic-spin-dash-3.png" id="22_hrynr"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_hgjo6"]
 animations = [{
@@ -63,6 +69,22 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
+"texture": ExtResource("11_m14wf")
+}],
+"loop": true,
+"name": &"look_down",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("12_6utbv")
+}],
+"loop": true,
+"name": &"look_up",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": ExtResource("4_rocmk")
 }, {
 "duration": 1.0,
@@ -83,6 +105,29 @@ animations = [{
 "loop": true,
 "name": &"run",
 "speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("19_1appv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_uugyd")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_tjprp")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_hrynr")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_tjprp")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_uugyd")
+}],
+"loop": true,
+"name": &"spin_dash",
+"speed": 13.0
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_35lpn"]
@@ -94,7 +139,8 @@ metadata/_edit_vertical_guides_ = [10.0]
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=726548929]
 sprite_frames = SubResource("SpriteFrames_hgjo6")
-animation = &"idle"
+animation = &"spin_dash"
+frame_progress = 0.6831814
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=276819106]
 shape = SubResource("RectangleShape2D_35lpn")
