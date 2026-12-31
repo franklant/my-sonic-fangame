@@ -5,9 +5,14 @@ extends CharacterBody2D
 @onready var sensor_b = $ground_sensors/sensor_b
 @onready var sensor_f = $wall_sensors/sensor_f
 @onready var sensor_e = $wall_sensors/sensor_e
+@onready var sensor_c = $ceiling_sensors/sensor_c
+@onready var sensor_d = $ceiling_sensors/sensor_d
 @onready var animated_sprite_2d = $AnimatedSprite2D
 @onready var ground_sensors = $ground_sensors
 @onready var wall_sensors = $wall_sensors
+@onready var ceiling_sensors = $ceiling_sensors
+@onready var feet_pos = $ground_sensors/feet_pos
+
 @onready var ground_angle_label = $debug/ground_angle_label
 @onready var ground_speed_label = $debug/ground_speed_label
 @onready var collision_mode_label = $debug/collision_mode_label
@@ -19,6 +24,7 @@ var x_speed: float = 0
 var y_speed: float = 0
 @export var max_ground_speed: float = 1.5
 @export var max_air_speed: float = 2
+@export var spin_dash_speed: float = 9
 var ground_speed: float = 0
 var air_speed: float = 0
 @export var acc: float = 0.723
@@ -28,6 +34,7 @@ var air_speed: float = 0
 @export var grav: float = 6 
 @export var foot_offset: float = 12.0 # Distance from global_position to bottom of feet
 @export var jump_height: float = 1
+var can_jump: bool = true
 var grounded: bool = false
 var direction: int = 0
 
@@ -41,11 +48,13 @@ var airborne = false;
 ## in degrees - Angle of the ground Sonic stands on + 90
 var ground_angle: float = 0
 
+
 func _ready():
 	if show_debug:
 		$debug.show()
 	else:
 		$debug.hide()
+
 
 func _process(delta):
 	ground_angle_label.text = "Ground Angle: " + str(ground_angle)
@@ -56,21 +65,36 @@ func _process(delta):
 	default_move(delta) # DEBUG
 	handle_jump()
 	
-	## WHEN SONIC LANDS
-	if airborne and grounded:
-			## LANDING ON FLAT GROUND
-			if deg_to_rad(ground_angle) >= deg_to_rad(339) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(23):
-				ground_speed = x_speed
-			## LANDING ON SLOPED GROUND
-			elif deg_to_rad(ground_angle) >= deg_to_rad(316) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(45):
-				ground_speed = y_speed * 0.5 * -sign(-cos(deg_to_rad(ground_angle - 90)))
-			## LANDING ON STEEP-SLOPED GROUND
+	## PSUEDO_SPINDASH
+	if Input.is_action_pressed("down"):
+		can_jump = false
+		if Input.is_action_just_pressed("jump"):
+			if not animated_sprite_2d.flip_h:
+				ground_speed = spin_dash_speed
 			else:
-				ground_speed = y_speed * -sign(-cos(deg_to_rad(ground_angle - 90)))
-			airborne = false
+				ground_speed = -spin_dash_speed
+	else:
+		can_jump = true
+	
+	
+	### WHEN SONIC LANDS
+	#if airborne and grounded:
+		### LANDING ON FLAT GROUND
+		#if deg_to_rad(ground_angle) >= deg_to_rad(339) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(23):
+			#ground_speed = x_speed
+		### LANDING ON SLOPED GROUND
+		#elif deg_to_rad(ground_angle) >= deg_to_rad(316) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(45):
+			#ground_speed = y_speed * 0.5 * -sign(-cos(deg_to_rad(ground_angle - 90)))
+		### LANDING ON STEEP-SLOPED GROUND
+		#else:
+			#ground_speed = y_speed * -sign(-cos(deg_to_rad(ground_angle - 90)))
+		#
+		#airborne = false
+		#air_speed = 0
 	
 	## WHEN SONIC IS GROUNDED
-	elif grounded:
+	#elif grounded:
+	if grounded:
 		animated_sprite_2d.rotation_degrees = ground_angle
 		
 		x_speed = ground_speed * -sin(deg_to_rad(ground_angle - 90))
@@ -91,16 +115,75 @@ func _process(delta):
 # So how do I push the player out from whatever point they first collided in?
 func _physics_process(delta):
 	## PHYSICS CALC - SENSORS
+	if airborne: toggle_sensors()
+	else: enable_all_sensors()
+	
 	handle_collision_mode()
-	check_ground_sensors()
-	check_wall_sensors() #### DEBUG
+	check_ground_sensors()	
+	check_wall_sensors()
+	check_ceiling_sensors()
 
 
-func push_out_of_ground(collision_point, ground_normal):
+## Renables all sensors
+func enable_all_sensors():
+	sensor_a.enabled = true
+	sensor_b.enabled = true
+	sensor_c.enabled = true
+	sensor_d.enabled = true
+	sensor_f.enabled = true
+	sensor_e.enabled = true
+
+
+## Determines which sensors should be active based on x and y speed
+func toggle_sensors():
+	var speed_vec: Vector2 = Vector2(x_speed, y_speed)
+	var angle = proper_angle(round(rad_to_deg(speed_vec.angle())))
+	
+	## RIGHT DIRECTION
+	if deg_to_rad(angle) > deg_to_rad(316) and deg_to_rad(angle) <= deg_to_rad(360) or deg_to_rad(angle) <= deg_to_rad(45) and deg_to_rad(angle) >= 0.0:
+		sensor_a.enabled = true
+		sensor_b.enabled = true
+		sensor_c.enabled = true
+		sensor_d.enabled = true
+		sensor_f.enabled = true
+		sensor_e.enabled = false
+		
+	## DOWN DIRECTION
+	elif deg_to_rad(angle) > deg_to_rad(45) and deg_to_rad(angle) <= deg_to_rad(90) or deg_to_rad(angle) <= deg_to_rad(135) and deg_to_rad(angle) > deg_to_rad(90):
+		sensor_a.enabled = true
+		sensor_b.enabled = true
+		sensor_c.enabled = false
+		sensor_d.enabled = false
+		sensor_f.enabled = true
+		sensor_e.enabled = true
+		
+	## LEFT DIRECTION
+	elif deg_to_rad(angle) > deg_to_rad(135) and deg_to_rad(angle) <= deg_to_rad(180) or deg_to_rad(angle) <= deg_to_rad(225) and deg_to_rad(angle) > deg_to_rad(180):
+		sensor_a.enabled = true
+		sensor_b.enabled = true
+		sensor_c.enabled = true
+		sensor_d.enabled = true
+		sensor_f.enabled = false
+		sensor_e.enabled = true
+		
+	## UP DIRECTION
+	elif deg_to_rad(angle) > deg_to_rad(225) and deg_to_rad(angle) <= deg_to_rad(270) or deg_to_rad(angle) <= deg_to_rad(313) and deg_to_rad(angle) > deg_to_rad(270):
+		sensor_a.enabled = false
+		sensor_b.enabled = false
+		sensor_c.enabled = true
+		sensor_d.enabled = true
+		sensor_f.enabled = true
+		sensor_e.enabled = true
+	
+
+
+## Pushes sonic out of the ground and aligns him along the ground normal
+func push_out_of_ground(sensor, collision_point, ground_normal):
 	# Where global_position should be if feet touch collision_point
-	var target_pos: Vector2 = collision_point + ground_normal * (foot_offset + y_speed)
+	var target_pos: Vector2 = collision_point + ground_normal * (foot_offset)
 	
 	# Signed distance along the normal: negative means we sank into the ground
+	#var normal_delta: float = (target_pos - to_global(sensor.target_position)).dot(ground_normal)
 	var normal_delta: float = (target_pos - global_position).dot(ground_normal)
 	
 	# Push outward if we penetrated (or snap if you want strict ground lock)
@@ -131,38 +214,47 @@ func handle_collision_mode():
 	if not grounded:
 		ground_sensors.rotation_degrees = 0
 		wall_sensors.rotation_degrees = 0
+		ceiling_sensors.rotation_degrees = 0
 	else:
 		## FLOOR MODE
 		if deg_to_rad(angle) > deg_to_rad(314) and deg_to_rad(angle) <= deg_to_rad(360) or deg_to_rad(angle) <= deg_to_rad(45) and deg_to_rad(angle) > 0.0:
 			collision_mode = "floor"
 			ground_sensors.rotation_degrees = 0
 			wall_sensors.rotation_degrees = 0
+			ceiling_sensors.rotation_degrees = 0
 		
 		## LEFT WALL MODE
 		elif deg_to_rad(angle) > deg_to_rad(45) and deg_to_rad(angle) <= deg_to_rad(90) or deg_to_rad(angle) <= deg_to_rad(135) and deg_to_rad(angle) > deg_to_rad(90):
 			collision_mode = "left wall"
 			ground_sensors.rotation_degrees = 90
 			wall_sensors.rotation_degrees = 90
+			ceiling_sensors.rotation_degrees = 90
 		
 		## CEILING MODE
 		elif deg_to_rad(angle) > deg_to_rad(135) and deg_to_rad(angle) <= deg_to_rad(180) or deg_to_rad(angle) <= deg_to_rad(225) and deg_to_rad(angle) > deg_to_rad(180):
 			collision_mode = "ceiling"
 			ground_sensors.rotation_degrees = 180
 			wall_sensors.rotation_degrees = 180
+			ceiling_sensors.rotation_degrees = 180
 		
 		## RIGHT WALL MODE
 		elif deg_to_rad(angle) > deg_to_rad(225) and deg_to_rad(angle) <= deg_to_rad(270) or deg_to_rad(angle) <= deg_to_rad(313) and deg_to_rad(angle) > deg_to_rad(270):
 			collision_mode = "right wall"
 			ground_sensors.rotation_degrees = 270
 			wall_sensors.rotation_degrees = 270
+			ceiling_sensors.rotation_degrees = 270
 
 
-## Check the sensors for collision with ground or walls.
+## Check the sensors for collision with ground.
 func check_ground_sensors():
 	var sensor_a_distance = INF
 	var sensor_b_distance = INF
 	var a_collided_angle: float = 0.0
 	var b_collided_angle: float = 0.0
+	var saved_y_speed: float = y_speed
+	
+	sensor_a.force_raycast_update()
+	sensor_b.force_raycast_update()
 	
 	## CHECK SENSORS FOR COLLISION
 	if sensor_a.is_colliding() or sensor_b.is_colliding():
@@ -178,16 +270,42 @@ func check_ground_sensors():
 		
 		## SENSOR B IS CLOSER TO THE GROUND
 		if (sensor_b_distance < sensor_a_distance and sensor_b_distance != INF): 
-			push_out_of_ground(sensor_b.get_collision_point(), sensor_b.get_collision_normal())
+			y_speed = 0
+			var distance = sensor_b.get_collision_point() - feet_pos.global_position
+				
+			if collision_mode == "floor" or collision_mode == "ceiling": position.y += distance.y
+			else: position.x += distance.x
+			
 			grounded = true
 			ground_angle = b_collided_angle
 		
 		## DEFAULT TO SENSOR A
 		else: 
 			if (sensor_a_distance != INF):
-				push_out_of_ground(sensor_a.get_collision_point(), sensor_a.get_collision_normal())
+				y_speed = 0
+				var distance = sensor_a.get_collision_point() - feet_pos.global_position
+				
+				if collision_mode == "floor" or collision_mode == "ceiling": position.y += distance.y
+				else: position.x += distance.x
+				
+				
 				grounded = true
 				ground_angle = a_collided_angle
+
+		## WHEN SONIC LANDS
+		if airborne:
+			## LANDING ON FLAT GROUND
+			if deg_to_rad(ground_angle) >= deg_to_rad(339) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(23):
+				ground_speed = x_speed
+			## LANDING ON SLOPED GROUND
+			elif deg_to_rad(ground_angle) >= deg_to_rad(316) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(45):
+				ground_speed = saved_y_speed * 0.5 * -sign(-cos(deg_to_rad(ground_angle - 90)))
+			## LANDING ON STEEP-SLOPED GROUND
+			else:
+				ground_speed = saved_y_speed * -sign(-cos(deg_to_rad(ground_angle - 90)))
+		
+		airborne = false
+		air_speed = 0
 	
 	## NO SENSOR COLLIDED
 	else:
@@ -195,13 +313,14 @@ func check_ground_sensors():
 		airborne = true
 
 
+## Check the sensors for collision with walls.
 func check_wall_sensors():
 	sensor_e.force_raycast_update()
 	sensor_f.force_raycast_update()
 	
 	var primary_sensor: RayCast2D = null
 	
-	# sensors move 8 pixels down when the ground angle is 0
+	# sensors move 3 pixels down when the ground angle is 0
 	if (ground_angle == 0 or ground_angle == 360) and grounded:
 		wall_sensors.position = Vector2(0, 3)
 	else:
@@ -211,42 +330,108 @@ func check_wall_sensors():
 	### WHEN GROUNDED
 	if grounded:
 		if ground_speed > 0: 
-			sensor_f.enabled = true
-			sensor_e.enabled = false
 			primary_sensor = sensor_f
 		elif ground_speed < 0: 
-			sensor_e.enabled = true
-			sensor_f.enabled = false
 			primary_sensor = sensor_e
 		else:
 			# when the ground speed is 0, neither sensor is checked.
-			sensor_e.enabled = false
-			sensor_f.enabled = false
 			primary_sensor = null
 	
 	### WHEN AIRBORNE
 	else:
-		if not animated_sprite_2d.flip_h: 
-			sensor_f.enabled = true
-			sensor_e.enabled = false
+		if x_speed > 0:
 			primary_sensor = sensor_f
-		else: 
-			sensor_e.enabled = true
-			sensor_f.enabled = false
+		elif x_speed < 0:
 			primary_sensor = sensor_e
-	
+		else:
+			if not animated_sprite_2d.flip_h: 
+				primary_sensor = sensor_f
+			else: 
+				primary_sensor = sensor_e
+		
 	if primary_sensor != null and primary_sensor.is_colliding():
 		var distance = primary_sensor.target_position - primary_sensor.to_local(primary_sensor.get_collision_point())
 		
-		if collision_mode == "floor": 			position.x -= distance.x
-		elif collision_mode == "ceiling": 		position.x += distance.x
-		elif collision_mode == "right wall":	position.y += distance.x
-		else: 									position.y -= distance.x
-
 		ground_speed = 0
 		air_speed = 0
+		x_speed = 0
+		
+		if grounded:
+			if collision_mode == "floor": 			position.x -= distance.x
+			elif collision_mode == "ceiling": 		position.x += distance.x
+			elif collision_mode == "right wall":	position.y += distance.x
+			else: 									position.y -= distance.x
+		else:
+			position.x -= distance.x
 
 
+## Check the sensors for collision with the ceiling.
+func check_ceiling_sensors():
+	var sensor_c_distance = INF
+	var sensor_d_distance = INF
+	var c_collided_angle: float = 0.0
+	var d_collided_angle: float = 0.0
+	
+	sensor_c.force_raycast_update()
+	sensor_d.force_raycast_update()
+	
+	## CHECK SENSORS FOR COLLISION
+	if sensor_c.is_colliding() or sensor_d.is_colliding():
+		## SENSOR A COLLISION DATA
+		var c_ground_normal: Vector2 = sensor_c.get_collision_normal()
+		c_collided_angle = proper_angle(rad_to_deg(c_ground_normal.angle()) + 90)
+		if sensor_c.is_colliding(): sensor_c_distance = sensor_c.get_collision_point().distance_to(global_position)
+		
+		## SENSOR B COLLISION DATA
+		var d_ground_normal: Vector2 = sensor_d.get_collision_normal()
+		d_collided_angle = proper_angle(rad_to_deg(d_ground_normal.angle()) + 90)
+		if sensor_d.is_colliding(): sensor_d_distance = sensor_b.get_collision_point().distance_to(global_position)
+		
+		## SENSOR B IS CLOSER TO THE GROUND
+		if (sensor_d_distance < sensor_c_distance and sensor_d_distance != INF): 
+			var point = sensor_d.get_collision_point()
+			var global_target_pos = to_global(sensor_d.target_position)
+			var distance = global_target_pos - point
+			
+			#print("Sensor D: ")
+			#print("    - Collision Point: " + str(point))
+			#print("    - Target Position: " + str(global_target_pos))
+			#print("    - Distance: "        + str(distance))
+			
+			if grounded and distance.y < 0:
+				can_jump = false
+			else: 
+				can_jump = true
+				y_speed = 0
+				position.y += distance.y
+			
+			#grounded = true
+			#ground_angle = b_collided_angle
+		
+		## DEFAULT TO SENSOR A
+		else: 
+			if (sensor_c_distance != INF):
+				var point = sensor_c.get_collision_point()
+				var global_target_pos = to_global(sensor_c.target_position)
+				var distance = global_target_pos - point
+				
+				#print("Sensor C: ")
+				#print("    - Collision Point: " + str(point))
+				#print("    - Target Position: " + str(global_target_pos))
+				#print("    - Distance: "        + str(distance))
+				
+				if grounded and distance.y < 0:
+					can_jump = false
+				else: 
+					can_jump = true
+					y_speed = 0
+					position.y += distance.y
+	## NO SENSOR COLLIDED
+	else:
+		pass
+
+
+## Handles the characters basic movement
 func default_move(delta):
 	direction = Input.get_axis("left", "right")
 	
@@ -285,26 +470,24 @@ func default_move(delta):
 	else:
 		if direction != 0:
 			if abs(x_speed) < abs(max_air_speed):
-				air_speed = acc * direction * delta 
+				air_speed = air_acc * direction * delta 
 		else:
 			if -0.02 < ground_speed and ground_speed < 0.02:
-				ground_speed = 0
+				air_speed = 0
 			else:
 				air_speed = drag * -direction * delta
 
-var jump_lock = 0
+
 func handle_jump():
-	if jump_lock <= 0:
-		if grounded and Input.is_key_pressed(KEY_SPACE):
+	if can_jump:
+		#if grounded and Input.is_key_pressed(KEY_SPACE):
+		if grounded and Input.is_action_just_pressed("jump"):
 			grounded = false
 			airborne = true
 			x_speed += -jump_height * -cos(deg_to_rad(ground_angle - 90)) 
 			y_speed += -jump_height * -sin(deg_to_rad(ground_angle - 90))
 			animated_sprite_2d.play("ball")
 			animated_sprite_2d.speed_scale = 1
-	else:
-		jump_lock -= 1
-
 
 
 func handle_animations():
@@ -319,9 +502,17 @@ func handle_animations():
 			animated_sprite_2d.speed_scale = abs(ground_speed)
 	
 	# flip animation
-	if ground_speed > 0:
-		animated_sprite_2d.flip_h = false
-	elif ground_speed < 0:
-		animated_sprite_2d.flip_h = true
+	if grounded:
+		if ground_speed > 0:
+			animated_sprite_2d.flip_h = false
+		elif ground_speed < 0:
+			animated_sprite_2d.flip_h = true
+		else:
+			animated_sprite_2d.flip_h = animated_sprite_2d.flip_h
 	else:
-		animated_sprite_2d.flip_h = animated_sprite_2d.flip_h
+		if air_speed > 0:
+			animated_sprite_2d.flip_h = false
+		elif air_speed < 0:
+			animated_sprite_2d.flip_h = true
+		else:
+			animated_sprite_2d.flip_h = animated_sprite_2d.flip_h

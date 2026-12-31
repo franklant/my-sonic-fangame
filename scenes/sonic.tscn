@@ -86,18 +86,15 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_35lpn"]
-size = Vector2(14, 20)
+size = Vector2(14, 28)
 
 [node name="sonic" type="CharacterBody2D" unique_id=5185993]
 script = ExtResource("1_35lpn")
 metadata/_edit_vertical_guides_ = [10.0]
-metadata/_edit_group_ = true
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=726548929]
-position = Vector2(0, -4)
 sprite_frames = SubResource("SpriteFrames_hgjo6")
-animation = &"ball"
-frame_progress = 0.77587384
+animation = &"idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=276819106]
 shape = SubResource("RectangleShape2D_35lpn")
@@ -105,13 +102,28 @@ shape = SubResource("RectangleShape2D_35lpn")
 [node name="ground_sensors" type="Node2D" parent="." unique_id=87315570 groups=["sensor_group"]]
 
 [node name="sensor_a" type="RayCast2D" parent="ground_sensors" unique_id=614904995]
-position = Vector2(-7, 2)
+position = Vector2(-7, 5)
 target_position = Vector2(0, 10)
 collision_mask = 2
 
 [node name="sensor_b" type="RayCast2D" parent="ground_sensors" unique_id=1298891159]
-position = Vector2(7, 2)
+position = Vector2(7, 5)
 target_position = Vector2(0, 10)
+collision_mask = 2
+
+[node name="feet_pos" type="Node2D" parent="ground_sensors" unique_id=376472942]
+position = Vector2(0, 14)
+
+[node name="ceiling_sensors" type="Node2D" parent="." unique_id=714394905 groups=["sensor_group"]]
+
+[node name="sensor_c" type="RayCast2D" parent="ceiling_sensors" unique_id=1519125056]
+position = Vector2(-7, -5)
+target_position = Vector2(0, -10)
+collision_mask = 2
+
+[node name="sensor_d" type="RayCast2D" parent="ceiling_sensors" unique_id=465974030]
+position = Vector2(7, -5)
+target_position = Vector2(0, -10)
 collision_mask = 2
 
 [node name="wall_sensors" type="Node2D" parent="." unique_id=2120678385 groups=["sensor_group"]]
