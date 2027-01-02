@@ -30,6 +30,7 @@ var ground_speed: float = 0
 var air_speed: float = 0
 @export var acc: float = 0.723
 @export var air_acc: float = 0.43
+@export var air_decc: float = 0.63
 @export var drag: float = 0.9
 @export var decc: float = 0.643
 @export var grav: float = 6 
@@ -38,9 +39,11 @@ var air_speed: float = 0
 var can_jump: bool = true
 var looking_down: bool = false
 var looking_up: bool = false
+var is_rolling: bool = false
 var charging_spin_dash: bool = false
 var grounded: bool = false
 var direction: int = 0
+var last_direction: int = 0
 
 @export var slope_factor_normal: float = 1.4
 @export var slope_factor_up_hill: float = 1.1
@@ -54,6 +57,7 @@ var ground_angle: float = 0
 
 
 func _ready():
+	animated_sprite_2d.play("idle")
 	if show_debug:
 		$debug.show()
 	else:
@@ -64,10 +68,6 @@ func _process(delta):
 	ground_angle_label.text = "Ground Angle: " + str(ground_angle)
 	ground_speed_label.text = "Ground Speed: " + str(ground_speed)
 	collision_mode_label.text = "Collision Mode: " + collision_mode + "."
-	
-	handle_animations()
-	default_move(delta) # DEBUG
-	handle_jump()
 	
 	## LOOK DOWN
 	if Input.is_action_pressed("down") and grounded and ground_speed == 0:
@@ -102,11 +102,21 @@ func _process(delta):
 			# reset the spin dash speed
 			current_spin_dash_speed = 2
 			animated_sprite_2d.speed_scale = 1
+			
+			# move to the rolling state
+			is_rolling = true
 		
 		# spin dash is being charged
 		else:
 			if Input.is_action_just_pressed("jump") and current_spin_dash_speed < max_spin_dash_speed:
 				current_spin_dash_speed += 1
+	
+	## ROLLING
+	if Input.is_action_just_pressed("down") and grounded and ground_speed != 0: 
+		is_rolling = true
+		
+	default_move(delta) # DEBUG
+	handle_jump()
 
 	## WHEN SONIC IS GROUNDED
 	#elif grounded:
@@ -122,6 +132,8 @@ func _process(delta):
 		x_speed += air_speed
 		y_speed += grav * delta
 	
+	handle_animations()
+	
 	position.x += x_speed
 	position.y += y_speed
 
@@ -134,10 +146,10 @@ func _physics_process(delta):
 	if airborne: toggle_sensors()
 	else: enable_all_sensors()
 	
-	handle_collision_mode()
-	check_ground_sensors()	
-	check_wall_sensors()
+	check_ground_sensors()
 	check_ceiling_sensors()
+	handle_collision_mode()
+	check_wall_sensors()
 
 
 ## Renables all sensors
@@ -292,6 +304,7 @@ func check_ground_sensors():
 			else: position.x += distance.x
 			
 			grounded = true
+			air_speed = 0
 			ground_angle = b_collided_angle
 		
 		## DEFAULT TO SENSOR A
@@ -305,12 +318,14 @@ func check_ground_sensors():
 				
 				
 				grounded = true
+				air_speed = 0
 				ground_angle = a_collided_angle
 
 		## WHEN SONIC LANDS
 		if airborne:
 			## LANDING ON FLAT GROUND
 			if deg_to_rad(ground_angle) >= deg_to_rad(339) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(23):
+				if is_rolling: is_rolling = false
 				ground_speed = x_speed
 			## LANDING ON SLOPED GROUND
 			elif deg_to_rad(ground_angle) >= deg_to_rad(316) and deg_to_rad(ground_angle) <= deg_to_rad(360) or  deg_to_rad(ground_angle) > 0.0 and deg_to_rad(ground_angle) <= deg_to_rad(45):
@@ -456,8 +471,11 @@ func check_ceiling_sensors():
 
 ## Handles the characters basic movement
 func default_move(delta):
-	direction = Input.get_axis("left", "right")
+	if not is_rolling: direction = Input.get_axis("left", "right")
+	else: direction = last_direction
 	
+	if direction != 0: last_direction = direction
+
 	## apply slope factor
 	if grounded and ground_speed != 0:
 		if ground_angle == 360:
@@ -468,30 +486,46 @@ func default_move(delta):
 			slope_factor = slope_factor_down_hill
 		
 		ground_speed -= slope_factor * -cos(deg_to_rad(ground_angle - 90)) * delta
-	
+
+	if is_rolling:
+		if abs(ground_speed) > 0: ground_speed -= decc * 0.5 * last_direction * delta
+		if -0.02 < ground_speed and ground_speed < 0.02 and grounded:
+				ground_speed = 0
+				is_rolling = false
+
 	# ground movement
-	if grounded:
+	if grounded and not is_rolling:
 		if direction < 0:
+			# apply a stronger decc when trying to change direction
+			if ground_speed > 0: 
+				ground_speed -= decc * delta
 			if ground_speed > -max_ground_speed:
 				ground_speed -= acc * delta
 			else:
 				ground_speed = -max_ground_speed
 		if direction > 0:
+			if ground_speed < 0:
+				ground_speed += decc * delta
 			if ground_speed < max_ground_speed:
 				ground_speed += acc * delta
 			else:
 				ground_speed = max_ground_speed
 		if direction == 0:
 			if ground_speed < 0:
-				ground_speed += decc * delta
+				ground_speed += acc * delta
 			elif ground_speed > 0:
-				ground_speed -= decc * delta
+				ground_speed -= acc * delta
 		
 			if -0.02 < ground_speed and ground_speed < 0.02:
 				ground_speed = 0
 	# air movement
 	else:
+		direction = Input.get_axis("left", "right") # allows the ability to move in the air while rolling
 		if direction != 0:
+			if direction > 0 and x_speed < 0:
+				air_speed = air_decc * delta
+			elif direction < 0 and x_speed > 0: 
+				air_speed = -air_decc * delta
 			if abs(x_speed) < abs(max_air_speed):
 				air_speed = air_acc * direction * delta 
 		else:
@@ -505,6 +539,7 @@ func handle_jump():
 	if can_jump:
 		#if grounded and Input.is_key_pressed(KEY_SPACE):
 		if grounded and Input.is_action_just_pressed("jump"):
+			is_rolling = false
 			grounded = false
 			airborne = true
 			x_speed += -jump_height * -cos(deg_to_rad(ground_angle - 90)) 
@@ -515,7 +550,10 @@ func handle_jump():
 
 func handle_animations():
 	## ACTION ANIMATIONS
-	if looking_up:
+	if is_rolling:
+		animated_sprite_2d.play("roll")
+		if abs(ground_speed) != 0: animated_sprite_2d.speed_scale = abs(ground_speed)
+	elif looking_up and grounded:
 		animated_sprite_2d.play("look_up")
 		animated_sprite_2d.speed_scale = 1
 	elif looking_down and not charging_spin_dash:

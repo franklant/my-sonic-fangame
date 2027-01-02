@@ -18,6 +18,10 @@
 [ext_resource type="Texture2D" uid="uid://bh3gej2wx13ii" path="res://assets/sprites/run/sonic-run-5.png" id="9_rgorv"]
 [ext_resource type="Texture2D" uid="uid://dbdfnf3ncfe2j" path="res://assets/sprites/look-down/sonic-look-down-0.png" id="11_m14wf"]
 [ext_resource type="Texture2D" uid="uid://cg0m46boffvn5" path="res://assets/sprites/look-up/sonic-look-up-0.png" id="12_6utbv"]
+[ext_resource type="Texture2D" uid="uid://8ol4crg72glc" path="res://assets/sprites/ball-2/sonic-roll-0.png" id="13_3houu"]
+[ext_resource type="Texture2D" uid="uid://dran3y1tj6n4b" path="res://assets/sprites/ball-2/sonic-roll-1.png" id="14_61l2a"]
+[ext_resource type="Texture2D" uid="uid://cr21mgwwbuyh6" path="res://assets/sprites/ball-2/sonic-roll-2.png" id="15_qk4ke"]
+[ext_resource type="Texture2D" uid="uid://8c5qv6qb60hg" path="res://assets/sprites/ball-2/sonic-roll-3.png" id="16_1ocqw"]
 [ext_resource type="Texture2D" uid="uid://cpktg31wrho63" path="res://assets/sprites/spin-dash/sonic-spin-dash-0.png" id="19_1appv"]
 [ext_resource type="Texture2D" uid="uid://d0p3ac1f36c5o" path="res://assets/sprites/spin-dash/sonic-spin-dash-1.png" id="20_uugyd"]
 [ext_resource type="Texture2D" uid="uid://bfwtboxllssom" path="res://assets/sprites/spin-dash/sonic-spin-dash-2.png" id="21_tjprp"]
@@ -85,6 +89,23 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
+"texture": ExtResource("13_3houu")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_61l2a")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_qk4ke")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_1ocqw")
+}],
+"loop": true,
+"name": &"roll",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": ExtResource("4_rocmk")
 }, {
 "duration": 1.0,
@@ -136,11 +157,12 @@ size = Vector2(14, 28)
 [node name="sonic" type="CharacterBody2D" unique_id=5185993]
 script = ExtResource("1_35lpn")
 metadata/_edit_vertical_guides_ = [10.0]
+metadata/_edit_group_ = true
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=726548929]
 sprite_frames = SubResource("SpriteFrames_hgjo6")
-animation = &"spin_dash"
-frame_progress = 0.6831814
+animation = &"roll"
+frame_progress = 0.5710901
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=276819106]
 shape = SubResource("RectangleShape2D_35lpn")
